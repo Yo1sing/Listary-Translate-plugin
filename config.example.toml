@@ -1,0 +1,11 @@
+# 必填配置文件：复制为 config.toml，放在 listary-translate-plugin.exe 同目录。
+# 三个字段均为必填，所有 URL 必须使用 https://。
+
+# 有道词典查询接口（英文单词、短语的音标与释义）
+dictionary_url = ""
+
+# 有道词典搜索建议接口（中文词条、短语的英文对照）
+suggest_url = ""
+
+# 备用翻译接口（MyMemory），整句翻译和上述接口未命中时使用
+translation_url = ""

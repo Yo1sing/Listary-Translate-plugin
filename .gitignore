@@ -1,3 +1,5 @@
 /target
 
 .zcode
+
+/config.toml

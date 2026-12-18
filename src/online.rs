@@ -6,11 +6,9 @@ use std::time::{Duration, Instant, SystemTime};
 use serde::Deserialize;
 use serde_json::Value;
 
+use crate::config::Config;
 use crate::{entry, normalized_word};
 
-const YOUDAO_DICTIONARY_URL: &str = "https://dict.youdao.com/jsonapi";
-const YOUDAO_SUGGEST_URL: &str = "https://dict.youdao.com/suggest";
-const TRANSLATION_URL: &str = "https://api.mymemory.translated.net/get";
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(10);
 const MAX_RESPONSE_BYTES: u64 = 2 * 1024 * 1024;
 const DEFAULT_COOLDOWN: Duration = Duration::from_secs(30);
@@ -23,6 +21,7 @@ const MAX_PHRASE_WORDS: usize = 5;
 pub struct OnlineLookup {
     agent: ureq::Agent,
     user_agent: String,
+    config: Config,
     dictionary_pause: Option<Instant>,
     translation_pause: Option<Instant>,
     cache: VecDeque<CachedEntry>,
@@ -106,7 +105,7 @@ struct TranslationData {
 }
 
 impl OnlineLookup {
-    pub fn new(contact: Option<&str>) -> Result<Self, String> {
+    pub fn new(contact: Option<&str>, config: Config) -> Result<Self, String> {
         let contact = contact.map(str::trim).filter(|value| !value.is_empty());
         if contact.is_some_and(|value| {
             value.len() > 250 || !value.bytes().all(|byte| (b' '..=b'~').contains(&byte))
@@ -132,6 +131,7 @@ impl OnlineLookup {
         Ok(Self {
             agent,
             user_agent,
+            config,
             dictionary_pause: None,
             translation_pause: None,
             cache: VecDeque::new(),
@@ -192,7 +192,7 @@ impl OnlineLookup {
     fn fetch_dictionary(&mut self, text: &str) -> Result<Option<Vec<String>>, String> {
         let mut response = self
             .agent
-            .get(YOUDAO_DICTIONARY_URL)
+            .get(self.config.dictionary_url.as_str())
             .header("User-Agent", self.user_agent.as_str())
             .query("q", text)
             .call()
@@ -224,7 +224,7 @@ impl OnlineLookup {
         let pair = translation_pair(text);
         let mut response = self
             .agent
-            .get(YOUDAO_SUGGEST_URL)
+            .get(self.config.suggest_url.as_str())
             .header("User-Agent", self.user_agent.as_str())
             .query("num", "5")
             .query("doctype", "json")
@@ -261,7 +261,7 @@ impl OnlineLookup {
         let pair = translation_pair(text);
         let mut response = self
             .agent
-            .get(TRANSLATION_URL)
+            .get(self.config.translation_url.as_str())
             .header("User-Agent", self.user_agent.as_str())
             .query("q", text)
             .query("langpair", pair)

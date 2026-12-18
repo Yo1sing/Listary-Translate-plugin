@@ -4,6 +4,7 @@
 
 #[cfg(windows)]
 mod autostart;
+mod config;
 mod entry;
 mod online;
 #[cfg(windows)]
@@ -29,6 +30,8 @@ const USAGE: &str = concat!(
     " [--port PORT] [--demo]\n\
     --port PORT   Listen on 127.0.0.1 at PORT (default: 8765)\n\
     --demo        Serve fixed apple and 你好 examples without network access\n\
+    config.toml   Required file next to the executable: dictionary_url, suggest_url,\n\
+    \x20             translation_url (https only)\n\
     LISTARY_TRANS_CONTACT  Public project URL or email for the upstream User-Agent"
 );
 
@@ -88,7 +91,8 @@ fn run() -> Result<(), String> {
         })
     } else {
         let contact = env::var("LISTARY_TRANS_CONTACT").ok();
-        let mut online = online::OnlineLookup::new(contact.as_deref())?;
+        let config = config::Config::load()?;
+        let mut online = online::OnlineLookup::new(contact.as_deref(), config)?;
         run_service(server, move |query| online.lookup(query))
     }
     .map_err(|error| format!("Suggestion server failed: {error}"))
